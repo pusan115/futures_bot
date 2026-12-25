@@ -76,8 +76,7 @@ export default indicator({
     maLength: input.int(5, { title: 'MA length', min: 1, max: 200 }),
     spotPair: input.symbol({ title: 'Spot pair (default: auto)' }),
     values: input.bool(true, { title: 'Show latest values' }),
-    labels: input.bool(true, { title: 'Show Perp / Spot / Diff labels' }),
-    labelGap: input.int(9, { title: 'Label spacing (bars)', min: 2, max: 100 }),
+    showVenue: input.bool(true, { title: 'Show spot exchange name' }),
     negColor: input.color('#4caf50', { title: 'Perp below spot' }),
     posColor: input.color('#ff5252', { title: 'Perp above spot' }),
   },
@@ -175,23 +174,14 @@ export default indicator({
       tag('MA value', lastMa, lastMa - up * push, shade(30))
     }
 
-    if (inputs.labels) {
-      const fmt = v => {
-        const s = String(Number(v.toFixed(v >= 1000 ? 2 : v >= 1 ? 4 : v >= 0.01 ? 5 : 8)))
-        return s.includes('e') ? v.toFixed(8) : s
-      }
-      const label = (title, text, slot, paintWith) => {
-        const at = series.make(n, 0)
-        const i = n - 1 - slot * inputs.labelGap
-        if (i >= 0) at[i] = 1
-        plotchar(at, { title, char: text, location: 'bottom', size: 'normal', color: paintWith })
-      }
-      // 縮小表示で重なるときは先に描いたものが残るので、Diffを最優先にする
-      label('Diff', 'Diff: ' + last.toFixed(2) + '%', 2, color.white)
-      label('Perp', 'Perp: ' + fmt(series.last(perp)), 4, color.white)
-      label('Spot', 'Spot: ' + fmt(series.last(spot)), 3, color.white)
-      // Binance以外の現物を使っているときは赤字
-      label('Venue', venue, 1, venue === 'Binance' ? color.white : inputs.posColor)
+    // 現物に使っている取引所名。Binance以外のときは赤字
+    if (inputs.showVenue) {
+      const at = series.make(n, 0)
+      at[Math.max(0, n - 8)] = 1
+      plotchar(at, {
+        title: 'Venue', char: venue, location: 'bottom', size: 'normal',
+        color: venue === 'Binance' ? color.white : inputs.posColor,
+      })
     }
   },
 })
