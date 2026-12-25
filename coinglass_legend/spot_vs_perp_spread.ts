@@ -11,6 +11,7 @@ export default indicator({
   inputs: {
     maLength: input.int(5, { title: 'MA length', min: 1, max: 200 }),
     spotPair: input.symbol({ title: 'Spot pair (default: auto)' }),
+    values: input.bool(true, { title: 'Show latest values' }),
     labels: input.bool(true, { title: 'Show Perp / Spot / Diff labels' }),
     labelGap: input.int(12, { title: 'Label spacing (bars)', min: 2, max: 100 }),
     negColor: input.color('#4caf50', { title: 'Perp below spot' }),
@@ -71,9 +72,33 @@ export default indicator({
     plot(ma, { title: 'MA', lineWidth: 2, color: paint(ma, faint) })
     plot(diff, { title: 'Diff %', lineWidth: 2, color: paint(diff, strong) })
 
-    // 乖離が大きい銘柄(例 INIT -30%)では、0ラインを出すと線が潰れるので出さない
+    hline(0, { title: 'Zero', color: color.white, lineWidth: 2 })
     const last = series.last(diff)
-    if (Math.abs(last) < 10) hline(0, { title: 'Zero', color: color.white, lineWidth: 2 })
+
+    // 最新値を最新の足の右に出す。スクリプトは軸にタグを出せないので、全角スペースで右へずらす
+    if (inputs.values) {
+      const lastMa = series.last(ma)
+      let hi = 0
+      let lo = 0
+      for (let i = Math.max(0, n - 100); i < n; i++) {
+        if (diff[i] > hi) hi = diff[i]
+        if (diff[i] < lo) lo = diff[i]
+      }
+      // 2つの数字が重ならないように、近いときは上下に離す
+      const push = isNa(lastMa) ? 0 : Math.max(0, (hi - lo) * 0.22 - Math.abs(last - lastMa)) / 2
+      const up = last >= lastMa ? 1 : -1
+      const tag = (title, value, height, pair) => {
+        if (isNa(value)) return
+        const at = series.make(n, 0)
+        at[n - 1] = height || 1e-9
+        plotchar(at, {
+          title, char: '\u2003'.repeat(5) + value.toFixed(3), location: 'absolute', size: 'large',
+          color: pair[value < 0 ? 0 : 1],
+        })
+      }
+      tag('Diff value', last, last + up * push, strong)
+      tag('MA value', lastMa, lastMa - up * push, shade(30))
+    }
 
     if (inputs.labels) {
       const fmt = v => {
@@ -87,11 +112,11 @@ export default indicator({
         plotchar(at, { title, char: text, location: 'bottom', size: 'normal', color: paintWith })
       }
       // 縮小表示で重なるときは先に描いたものが残るので、Diffを最優先にする
-      label('Diff', 'Diff: ' + last.toFixed(2) + '%', 1, color.white)
-      label('Perp', 'Perp: ' + fmt(series.last(perp)), 3, color.white)
-      label('Spot', 'Spot: ' + fmt(series.last(spot)), 2, color.white)
+      label('Diff', 'Diff: ' + last.toFixed(2) + '%', 2, color.white)
+      label('Perp', 'Perp: ' + fmt(series.last(perp)), 4, color.white)
+      label('Spot', 'Spot: ' + fmt(series.last(spot)), 3, color.white)
       // Binance以外の現物を使っているときは赤字
-      label('Venue', venue, 0, venue === 'Binance' ? color.white : inputs.posColor)
+      label('Venue', venue, 1, venue === 'Binance' ? color.white : inputs.posColor)
     }
   },
 })

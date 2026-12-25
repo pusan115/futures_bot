@@ -7,6 +7,7 @@ export default indicator({
   format: 'compact',
   channels: ['taker.volume'],
   inputs: {
+    values: input.bool(true, { title: 'Show latest value' }),
     barColor: input.color('#4caf50', { title: 'Color' }),
   },
   requests: ({ info }) => {
@@ -39,5 +40,19 @@ export default indicator({
     }
     if (start < 0) log('No Binance perpetual volume for this symbol')
     plot(total, { title: '24H vol', style: 'columns', color: inputs.barColor })
+
+    // 最新値を最新の足の右に出す(全角スペースで右へずらす)
+    const last = series.last(total)
+    if (inputs.values && last > 0) {
+      const text = last >= 1e9 ? (last / 1e9).toFixed(2) + 'B'
+        : last >= 1e6 ? (last / 1e6).toFixed(2) + 'M'
+        : (last / 1e3).toFixed(2) + 'K'
+      const at = series.make(n, 0)
+      at[n - 1] = last
+      plotchar(at, {
+        title: 'Latest value', char: '\u2003'.repeat(5) + text, location: 'absolute', size: 'large',
+        color: inputs.barColor,
+      })
+    }
   },
 })
