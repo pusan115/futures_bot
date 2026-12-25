@@ -2,7 +2,7 @@
 
 | ファイル | 内容 | 表示場所 |
 | --- | --- | --- |
-| `spot_vs_perp_spread.ts` | Binance 現物と先物の乖離(%)と SMA5 | 別ペイン |
+| `spot_vs_perp_spread.ts` | Binance 先物と現物の乖離(%)と SMA5 | 別ペイン |
 | `volume_24h.ts` | Binance 先物の直近24時間出来高(ドル) | 別ペイン |
 | `vpvr.ts` | 直近N本の価格帯別出来高(ピンク / 水色) | メインチャート |
 
@@ -32,6 +32,8 @@
 
 ## 注意
 
-- Binance に現物がない銘柄は乖離が出ない。設定の Spot pair で他取引所の現物を選ぶ。
+- 現物は Binance → Bitget → Gate → 指数価格(Index) の順に、データがあるものを自動で使う。Binance 以外のときは取引所名が赤字になる。
+- Binance 先物以外のチャートでは、データ要求の上限(4つ)のため Gate を使わない。
+- CoinGlass には HTX の現物がないため、TradingView 版が HTX を使う銘柄では数値が少し変わる。
 - 24H vol は24時間分のデータがそろった足から表示する。
 - Script は画面の表示範囲を取得できないため、`vpvr.ts` は Bars to include の本数で計算する。
