@@ -13,7 +13,9 @@ export default indicator({
   requests: ({ info }) => {
     const pair = info.symbol.toUpperCase().replace(/[-_]?(SWAP|PERP)$/, '').replace(/[-_]/g, '')
     const perp = /^(PEPE|SHIB|FLOKI|BONK|LUNC|XEC)USD/.test(pair) ? '1000' + pair : pair
-    return { vol: request.coinglass('taker.volume', { exchange: 'Binance', symbol: perp, spot: false }) }
+    // 日本語・中国語名の銘柄は symbol に書けないので、チャートの銘柄をそのまま使う
+    const symbol = perp === info.symbol ? {} : { symbol: perp }
+    return { vol: request.coinglass('taker.volume', { exchange: 'Binance', ...symbol, spot: false }) }
   },
   compute({ bar, data, inputs, n }) {
     if (n < 2) return
@@ -50,7 +52,7 @@ export default indicator({
       const at = series.make(n, 0)
       at[n - 1] = last
       plotchar(at, {
-        title: 'Latest value', char: '\u2003'.repeat(5) + text, location: 'absolute', size: 'large',
+        title: 'Latest value', char: '\u2003'.repeat(4) + text, location: 'absolute', size: 'large',
         color: inputs.barColor,
       })
     }
